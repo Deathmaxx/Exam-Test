@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teams Classroom Assessment App</title>
+    
+    <!-- Microsoft Teams JavaScript SDK -->
+    <script src="https://res.cdn.office.net/teams-js/2.19.0/js/MicrosoftTeams.min.js" 
+            integrity="sha384-VTne3fCPP7WNZUnm8dILjU15YBeNFBkLH4FcVXCBYZlh4J3V1YZ5zLhNyL5xJ3bx" 
+            crossorigin="anonymous"></script>
+    
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            color: #252423;
+        }
+
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            font-size: 18px;
+            color: #605E5C;
+        }
+
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            color: #464775;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .user-info {
+            background: #F3F2F1;
+            padding: 10px 15px;
+            border-radius: 4px;
+            margin-top: 10px;
+            font-size: 13px;
+            color: #605E5C;
+        }
+
+        .main-content {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            min-height: 600px;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .btn-primary {
+            background: #6264A7;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary:hover {
+            background: #464775;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #6264A7;
+            border: 2px solid #6264A7;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s;
+            margin-left: 10px;
+        }
+
+        .btn-secondary:hover {
+            background: #f5f5f5;
+        }
+
+        .btn-danger {
+            background: #C4314B;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .btn-danger:hover {
+            background: #a02237;
+        }
+
+        .assessment-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .assessment-card {
+            border: 1px solid #e1dfdd;
+            border-radius: 8px;
+            padding: 20px;
+            transition: all 0.3s;
+        }
+
+        .assessment-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+
+        .assessment-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #252423;
+        }
+
+        .assessment-meta {
+            display: flex;
+            gap: 20px;
+            color: #605E5C;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-draft {
+            background: #f3f2f1;
+            color: #605E5C;
+        }
+
+        .status-unlocked {
+            background: #DFF6DD;
+            color: #107C10;
+        }
+
+        .status-locked {
+            background: #FDE7E9;
+            color: #C4314B;
+        }
+
+        .assessment-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal h2 {
+            margin-bottom: 20px;
+            color: #252423;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #252423;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #e1dfdd;
+            border-radius: 4px;
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 14px;
+        }
+
+        .form-group textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        .status-banner {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .banner-waiting {
+            background: #f3f2f1;
+            color: #605E5C;
+        }
+
+        .banner-unlocked {
+            background: #DFF6DD;
+            color: #107C10;
+        }
+
+        .banner-locked {
+            background: #FDE7E9;
+            color: #C4314B;
+        }
+
+        .prompt-section {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .prompt-section h3 {
+            margin-bottom: 10px;
+            color: #252423;
+        }
+
+        .editor-container {
+            margin-bottom: 20px;
+        }
+
+        .editor {
+            width: 100%;
+            min-height: 400px;
+            padding: 15px;
+            border: 2px solid #e1dfdd;
+            border-radius: 4px;
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 14px;
+            line-height: 1.6;
+            resize: vertical;
+        }
+
+        .editor:focus {
+            outline: none;
+            border-color: #6264A7;
+        }
+
+        .editor:disabled {
+            background: #f5f5f5;
+            cursor: not-allowed;
+        }
+
+        .editor-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+            color: #605E5C;
+            font-size: 13px;
+        }
+
+        .save-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .save-indicator.saving {
+            color: #6264A7;
+        }
+
+        .save-indicator.saved {
+            color: #107C10;
+        }
+
+        .monitor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .timer {
+            font-size: 18px;
+            font-weight: 600;
+            color: #252423;
+        }
+
+        .students-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .students-table th {
+            background: #f5f5f5;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #e1dfdd;
+        }
+
+        .students-table td {
+            padding: 12px;
+            border-bottom: 1px solid #e1dfdd;
+        }
+
+        .activity-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+
+        .activity-active {
+            background: #107C10;
+        }
+
+        .activity-inactive {
+            background: #A19F9D;
+        }
+
+        .no-paste-warning {
+            background: #FFF4CE;
+            border-left: 4px solid #FFB900;
+            padding: 12px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            font-size: 13px;
+            color: #323130;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid #e1dfdd;
+            border-top-color: #6264A7;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // Storage with Teams context
+        const Storage = {
+            assessments: [],
+            sessions: {},
+            submissions: {},
+            
+            init() {
+                const stored = localStorage.getItem('teamsAssessmentData');
+                if (stored) {
+                    const data = JSON.parse(stored);
+                    this.assessments = data.assessments || [];
+                    this.sessions = data.sessions || {};
+                    this.submissions = data.submissions || {};
+                }
+            },
+            
+            save() {
+                localStorage.setItem('teamsAssessmentData', JSON.stringify({
+                    assessments: this.assessments,
+                    sessions: this.sessions,
+                    submissions: this.submissions
+                }));
+            },
+            
+            createAssessment(title, prompt) {
+                const id = Date.now().toString();
+                const assessment = {
+                    id,
+                    title,
+                    prompt,
+                    status: 'draft',
+                    createdAt: new Date().toISOString()
+                };
+                this.assessments.push(assessment);
+                this.save();
+                return assessment;
+            },
+            
+            startSession(assessmentId) {
+                if (!this.sessions[assessmentId]) {
+                    const sessionId = `session_${Date.now()}`;
+                    this.sessions[assessmentId] = {
+                        id: sessionId,
+                        assessmentId,
+                        status: 'unlocked',
+                        startedAt: new Date().toISOString(),
+                        lockedAt: null,
+                        history: []
+                    };
+                } else {
+                    this.sessions[assessmentId].status = 'unlocked';
+                    this.sessions[assessmentId].history.push({
+                        action: 'unlocked',
+                        timestamp: new Date().toISOString()
+                    });
+                }
+                
+                const assessment = this.assessments.find(a => a.id === assessmentId);
+                if (assessment) assessment.status = 'unlocked';
+                
+                this.save();
+                return this.sessions[assessmentId];
+            },
+            
+            lockSession(assessmentId) {
+                if (this.sessions[assessmentId]) {
+                    this.sessions[assessmentId].status = 'locked';
+                    this.sessions[assessmentId].lockedAt = new Date().toISOString();
+                    this.sessions[assessmentId].history.push({
+                        action: 'locked',
+                        timestamp: new Date().toISOString()
+                    });
+                    
+                    const assessment = this.assessments.find(a => a.id === assessmentId);
+                    if (assessment) assessment.status = 'locked';
+                    
+                    this.save();
+                }
+            },
+            
+            unlockSession(assessmentId) {
+                if (this.sessions[assessmentId]) {
+                    this.sessions[assessmentId].status = 'unlocked';
+                    this.sessions[assessmentId].history.push({
+                        action: 'unlocked',
+                        timestamp: new Date().toISOString()
+                    });
+                    
+                    const assessment = this.assessments.find(a => a.id === assessmentId);
+                    if (assessment) assessment.status = 'unlocked';
+                    
+                    this.save();
+                }
+            },
+            
+            saveSubmission(assessmentId, userId, userName, text) {
+                const key = `${assessmentId}_${userId}`;
+                const session = this.sessions[assessmentId];
+                
+                if (session && session.status === 'locked') {
+                    return { success: false, error: 'Session is locked' };
+                }
+                
+                this.submissions[key] = {
+                    assessmentId,
+                    userId,
+                    studentName: userName,
+                    text,
+                    wordCount: text.trim().split(/\s+/).filter(w => w).length,
+                    lastSaved: new Date().toISOString()
+                };
+                this.save();
+                return { success: true };
+            },
+            
+            getSubmission(assessmentId, userId) {
+                const key = `${assessmentId}_${userId}`;
+                return this.submissions[key] || null;
+            },
+            
+            getAllSubmissions(assessmentId) {
+                return Object.values(this.submissions).filter(
+                    s => s.assessmentId === assessmentId
+                );
+            }
+        };
+
+        Storage.init();
+
+        // Teams Authentication Hook
+        function useTeamsAuth() {
+            const [context, setContext] = useState(null);
+            const [userRole, setUserRole] = useState(null);
+            const [loading, setLoading] = useState(true);
+            const [error, setError] = useState(null);
+
+            useEffect(() => {
+                // Check if we're in Teams
+                if (typeof microsoftTeams !== 'undefined') {
+                    microsoftTeams.app.initialize().then(() => {
+                        microsoftTeams.app.getContext().then((ctx) => {
+                            setContext(ctx);
+                            
+                            // In production, you'd call your backend to validate role via Microsoft Graph
+                            // For now, simulate based on user ID
+                            // Teachers typically have owner role, students have member role
+                            
+                            // PLACEHOLDER: Replace with actual Graph API call
+                            // const role = await fetch('/api/user/role', { 
+                            //     headers: { 'Authorization': 'Bearer ' + token } 
+                            // }).then(r => r.json());
+                            
+                            // For demo: Check if user email contains "teacher" or simulate
+                            const isTeacher = ctx.user?.userPrincipalName?.includes('teacher') || 
+                                            ctx.user?.userPrincipalName?.includes('admin');
+                            
+                            setUserRole(isTeacher ? 'owner' : 'member');
+                            setLoading(false);
+                        }).catch(err => {
+                            setError(err.message);
+                            setLoading(false);
+                        });
+                    }).catch(err => {
+                        setError(err.message);
+                        setLoading(false);
+                    });
+                } else {
+                    // Not in Teams - development mode
+                    console.log('Not running in Teams - using development mode');
+                    setContext({
+                        user: {
+                            id: 'dev-user-' + Math.random(),
+                            displayName: 'Development User',
+                            userPrincipalName: 'dev@localhost'
+                        },
+                        team: {
+                            groupId: 'dev-team',
+                            displayName: 'Development Team'
+                        }
+                    });
+                    // Default to teacher in dev mode for testing
+                    setUserRole('owner');
+                    setLoading(false);
+                }
+            }, []);
+
+            return { context, userRole, loading, error };
+        }
+
+        // Teacher Dashboard
+        function TeacherDashboard({ context }) {
+            const [assessments, setAssessments] = useState(Storage.assessments);
+            const [showCreateModal, setShowCreateModal] = useState(false);
+            const [selectedAssessment, setSelectedAssessment] = useState(null);
+            const [showMonitor, setShowMonitor] = useState(false);
+
+            useEffect(() => {
+                // Refresh assessments periodically
+                const interval = setInterval(() => {
+                    setAssessments([...Storage.assessments]);
+                }, 2000);
+                return () => clearInterval(interval);
+            }, []);
+
+            const createAssessment = (title, prompt) => {
+                Storage.createAssessment(title, prompt);
+                setAssessments([...Storage.assessments]);
+                setShowCreateModal(false);
+            };
+
+            const startSession = (assessmentId) => {
+                Storage.startSession(assessmentId);
+                setAssessments([...Storage.assessments]);
+                const assessment = Storage.assessments.find(a => a.id === assessmentId);
+                setSelectedAssessment(assessment);
+                setShowMonitor(true);
+            };
+
+            const lockSession = (assessmentId) => {
+                if (confirm('Lock this session? Students will not be able to edit until you unlock it again.')) {
+                    Storage.lockSession(assessmentId);
+                    setAssessments([...Storage.assessments]);
+                }
+            };
+
+            const unlockSession = (assessmentId) => {
+                if (confirm('Unlock this session? Students will be able to continue editing their responses.')) {
+                    Storage.unlockSession(assessmentId);
+                    setAssessments([...Storage.assessments]);
+                }
+            };
+
+            if (showMonitor && selectedAssessment) {
+                return <SessionMonitor 
+                    assessment={selectedAssessment} 
+                    onClose={() => {
+                        setShowMonitor(false);
+                        setAssessments([...Storage.assessments]);
+                    }}
+                    onLock={lockSession}
+                    onUnlock={unlockSession}
+                />;
+            }
+
+            return (
+                <div>
+                    <div className="dashboard-header">
+                        <h2>My Assessments</h2>
+                        <button className="btn-primary" onClick={() => setShowCreateModal(true)}>
+                            + Create New Assessment
+                        </button>
+                    </div>
+
+                    <div className="assessment-list">
+                        {assessments.length === 0 ? (
+                            <p style={{textAlign: 'center', color: '#605E5C', padding: '40px'}}>
+                                No assessments yet. Click "Create New Assessment" to get started.
+                            </p>
+                        ) : (
+                            assessments.map(assessment => (
+                                <div key={assessment.id} className="assessment-card">
+                                    <div className="assessment-title">{assessment.title}</div>
+                                    <div className="assessment-meta">
+                                        <span>Created: {new Date(assessment.createdAt).toLocaleDateString()}</span>
+                                        <span className={`status-badge status-${assessment.status}`}>
+                                            {assessment.status.toUpperCase()}
+                                        </span>
+                                    </div>
+                                    <div className="assessment-actions">
+                                        {assessment.status === 'draft' && (
+                                            <button 
+                                                className="btn-primary"
+                                                onClick={() => startSession(assessment.id)}
+                                            >
+                                                Start Session
+                                            </button>
+                                        )}
+                                        {assessment.status === 'unlocked' && (
+                                            <>
+                                                <button 
+                                                    className="btn-primary"
+                                                    onClick={() => {
+                                                        setSelectedAssessment(assessment);
+                                                        setShowMonitor(true);
+                                                    }}
+                                                >
+                                                    Monitor Session
+                                                </button>
+                                                <button 
+                                                    className="btn-danger"
+                                                    onClick={() => lockSession(assessment.id)}
+                                                >
+                                                    Lock Session
+                                                </button>
+                                            </>
+                                        )}
+                                        {assessment.status === 'locked' && (
+                                            <>
+                                                <button 
+                                                    className="btn-secondary"
+                                                    onClick={() => {
+                                                        setSelectedAssessment(assessment);
+                                                        setShowMonitor(true);
+                                                    }}
+                                                >
+                                                    View Submissions
+                                                </button>
+                                                <button 
+                                                    className="btn-primary"
+                                                    onClick={() => unlockSession(assessment.id)}
+                                                >
+                                                    Unlock Session
+                                                </button>
+                                            </>
+                                        )}
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </div>
+
+                    {showCreateModal && (
+                        <CreateAssessmentModal 
+                            onClose={() => setShowCreateModal(false)}
+                            onCreate={createAssessment}
+                        />
+                    )}
+                </div>
+            );
+        }
+
+        // Create Assessment Modal
+        function CreateAssessmentModal({ onClose, onCreate }) {
+            const [title, setTitle] = useState('');
+            const [prompt, setPrompt] = useState('');
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (title.trim() && prompt.trim()) {
+                    onCreate(title, prompt);
+                }
+            };
+
+            return (
+                <div className="modal-overlay" onClick={onClose}>
+                    <div className="modal" onClick={e => e.stopPropagation()}>
+                        <h2>Create New Assessment</h2>
+                        <form onSubmit={handleSubmit}>
+                            <div className="form-group">
+                                <label>Assessment Title</label>
+                                <input 
+                                    type="text" 
+                                    value={title}
+                                    onChange={e => setTitle(e.target.value)}
+                                    placeholder="e.g., Essay on Climate Change"
+                                    required
+                                />
+                            </div>
+                            <div className="form-group">
+                                <label>Assessment Prompt</label>
+                                <textarea 
+                                    value={prompt}
+                                    onChange={e => setPrompt(e.target.value)}
+                                    placeholder="Enter the question or prompt for students..."
+                                    required
+                                />
+                            </div>
+                            <div className="form-actions">
+                                <button type="button" className="btn-secondary" onClick={onClose}>
+                                    Cancel
+                                </button>
+                                <button type="submit" className="btn-primary">
+                                    Create Assessment
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            );
+        }
+
+        // Session Monitor
+        function SessionMonitor({ assessment, onClose, onLock, onUnlock }) {
+            const [submissions, setSubmissions] = useState([]);
+            const [elapsed, setElapsed] = useState(0);
+            const [showHistory, setShowHistory] = useState(false);
+            const session = Storage.sessions[assessment.id];
+
+            useEffect(() => {
+                const updateSubmissions = () => {
+                    const allSubs = Storage.getAllSubmissions(assessment.id);
+                    setSubmissions(allSubs);
+                };
+
+                updateSubmissions();
+                const interval = setInterval(updateSubmissions, 2000);
+                return () => clearInterval(interval);
+            }, [assessment.id]);
+
+            useEffect(() => {
+                if (session && session.startedAt) {
+                    const interval = setInterval(() => {
+                        const start = new Date(session.startedAt);
+                        const now = new Date();
+                        const diff = Math.floor((now - start) / 1000);
+                        setElapsed(diff);
+                    }, 1000);
+                    return () => clearInterval(interval);
+                }
+            }, [session]);
+
+            const formatTime = (seconds) => {
+                const mins = Math.floor(seconds / 60);
+                const secs = seconds % 60;
+                return `${mins}:${secs.toString().padStart(2, '0')}`;
+            };
+
+            const exportSubmissions = () => {
+                if (submissions.length === 0) return;
+                
+                const data = submissions.map(s => ({
+                    Student: s.studentName,
+                    'Word Count': s.wordCount,
+                    'Last Saved': new Date(s.lastSaved).toLocaleString(),
+                    Response: s.text
+                }));
+
+                const csv = [
+                    Object.keys(data[0]).join(','),
+                    ...data.map(row => Object.values(row).map(v => `"${v}"`).join(','))
+                ].join('\n');
+
+                const blob = new Blob([csv], { type: 'text/csv' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${assessment.title}_submissions.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+            };
+
+            const downloadAsWord = (submission) => {
+                const htmlContent = `
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <meta charset="utf-8">
+                        <title>${submission.studentName} - ${assessment.title}</title>
+                        <style>
+                            body { 
+                                font-family: Calibri, Arial, sans-serif; 
+                                font-size: 11pt;
+                                line-height: 1.5;
+                                margin: 1in;
+                            }
+                            h1 { 
+                                font-size: 16pt; 
+                                margin-bottom: 10pt;
+                            }
+                            .meta {
+                                color: #666;
+                                font-size: 10pt;
+                                margin-bottom: 20pt;
+                                border-bottom: 1px solid #ccc;
+                                padding-bottom: 10pt;
+                            }
+                            .content {
+                                white-space: pre-wrap;
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        <h1>${assessment.title}</h1>
+                        <div class="meta">
+                            <p><strong>Student:</strong> ${submission.studentName}</p>
+                            <p><strong>Submitted:</strong> ${new Date(submission.lastSaved).toLocaleString()}</p>
+                            <p><strong>Word Count:</strong> ${submission.wordCount}</p>
+                        </div>
+                        <div class="content">${submission.text.replace(/\n/g, '<br>')}</div>
+                    </body>
+                    </html>
+                `;
+
+                const blob = new Blob([htmlContent], { type: 'application/msword' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${submission.studentName}_${assessment.title}.doc`;
+                a.click();
+                URL.revokeObjectURL(url);
+            };
+
+            const downloadAllAsWord = () => {
+                submissions.forEach((submission, index) => {
+                    setTimeout(() => downloadAsWord(submission), index * 200);
+                });
+            };
+
+            return (
+                <div>
+                    <div className="monitor-header">
+                        <div>
+                            <h2>{assessment.title}</h2>
+                            <div className="timer">
+                                {session && session.status === 'unlocked' && (
+                                    <>
+                                        <span style={{color: '#107C10', marginRight: '15px'}}>🟢 Active</span>
+                                        Time: {formatTime(elapsed)}
+                                    </>
+                                )}
+                                {session && session.status === 'locked' && (
+                                    <span style={{color: '#C4314B'}}>🔒 Locked</span>
+                                )}
+                            </div>
+                        </div>
+                        <div style={{display: 'flex', gap: '10px', flexWrap: 'wrap'}}>
+                            {session && session.status === 'unlocked' && (
+                                <button 
+                                    className="btn-danger"
+                                    onClick={() => onLock(assessment.id)}
+                                >
+                                    🔒 Lock
+                                </button>
+                            )}
+                            {session && session.status === 'locked' && (
+                                <button 
+                                    className="btn-primary"
+                                    onClick={() => onUnlock(assessment.id)}
+                                >
+                                    🔓 Unlock
+                                </button>
+                            )}
+                            {session && session.history && session.history.length > 0 && (
+                                <button 
+                                    className="btn-secondary"
+                                    onClick={() => setShowHistory(!showHistory)}
+                                >
+                                    {showHistory ? 'Hide' : 'Show'} History
+                                </button>
+                            )}
+                            {submissions.length > 0 && (
+                                <>
+                                    <button 
+                                        className="btn-secondary"
+                                        onClick={exportSubmissions}
+                                    >
+                                        Export CSV
+                                    </button>
+                                    <button 
+                                        className="btn-primary"
+                                        onClick={downloadAllAsWord}
+                                    >
+                                        📄 Download All
+                                    </button>
+                                </>
+                            )}
+                            <button className="btn-secondary" onClick={onClose}>
+                                Back
+                            </button>
+                        </div>
+                    </div>
+
+                    {showHistory && session && session.history && (
+                        <div style={{
+                            background: '#f5f5f5', 
+                            padding: '15px', 
+                            borderRadius: '8px', 
+                            marginBottom: '20px'
+                        }}>
+                            <h3 style={{marginBottom: '10px', fontSize: '16px'}}>Session History</h3>
+                            <div style={{fontSize: '13px', color: '#605E5C'}}>
+                                <div><strong>Started:</strong> {new Date(session.startedAt).toLocaleString()}</div>
+                                {session.history.map((event, idx) => (
+                                    <div key={idx}>
+                                        <strong>{event.action === 'locked' ? '🔒 Locked' : '🔓 Unlocked'}:</strong> {new Date(event.timestamp).toLocaleString()}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    <table className="students-table">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Status</th>
+                                <th>Words</th>
+                                <th>Last Saved</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {submissions.length === 0 ? (
+                                <tr>
+                                    <td colSpan="5" style={{textAlign: 'center', padding: '40px', color: '#605E5C'}}>
+                                        No submissions yet. Waiting for students...
+                                    </td>
+                                </tr>
+                            ) : (
+                                submissions.map((sub, idx) => {
+                                    const lastSaved = new Date(sub.lastSaved);
+                                    const now = new Date();
+                                    const isActive = (now - lastSaved) < 30000;
+
+                                    return (
+                                        <tr key={idx}>
+                                            <td>{sub.studentName}</td>
+                                            <td>
+                                                <span className={`activity-indicator ${isActive ? 'activity-active' : 'activity-inactive'}`}></span>
+                                                {isActive ? 'Writing' : 'Idle'}
+                                            </td>
+                                            <td>{sub.wordCount}</td>
+                                            <td>{lastSaved.toLocaleTimeString()}</td>
+                                            <td>
+                                                <button 
+                                                    className="btn-secondary"
+                                                    style={{padding: '6px 12px', fontSize: '12px'}}
+                                                    onClick={() => downloadAsWord(sub)}
+                                                >
+                                                    📄 Download
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    );
+                                })
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            );
+        }
+
+        // Student View
+        function StudentView({ context }) {
+            const [assessments, setAssessments] = useState([]);
+            const [selectedAssessment, setSelectedAssessment] = useState(null);
+            const [text, setText] = useState('');
+            const [saveStatus, setSaveStatus] = useState('saved');
+            const [wordCount, setWordCount] = useState(0);
+            const saveTimeoutRef = useRef(null);
+
+            useEffect(() => {
+                const updateAssessments = () => {
+                    const unlocked = Storage.assessments.filter(a => 
+                        a.status === 'unlocked' || a.status === 'locked'
+                    );
+                    setAssessments(unlocked);
+                };
+
+                updateAssessments();
+                const interval = setInterval(updateAssessments, 2000);
+                return () => clearInterval(interval);
+            }, []);
+
+            useEffect(() => {
+                if (selectedAssessment && context) {
+                    const submission = Storage.getSubmission(selectedAssessment.id, context.user.id);
+                    if (submission) {
+                        setText(submission.text);
+                        setWordCount(submission.wordCount);
+                    }
+                }
+            }, [selectedAssessment, context]);
+
+            const handleTextChange = (e) => {
+                const newText = e.target.value;
+                setText(newText);
+                
+                const words = newText.trim().split(/\s+/).filter(w => w).length;
+                setWordCount(words);
+
+                setSaveStatus('saving');
+
+                if (saveTimeoutRef.current) {
+                    clearTimeout(saveTimeoutRef.current);
+                }
+
+                saveTimeoutRef.current = setTimeout(() => {
+                    const result = Storage.saveSubmission(
+                        selectedAssessment.id, 
+                        context.user.id,
+                        context.user.displayName,
+                        newText
+                    );
+                    if (result.success) {
+                        setSaveStatus('saved');
+                    } else {
+                        setSaveStatus('error');
+                        alert('Session is locked. Your changes cannot be saved.');
+                    }
+                }, 2000);
+            };
+
+            const handleKeyDown = (e) => {
+                if ((e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'v' || e.key === 'x')) {
+                    e.preventDefault();
+                    alert('Copy/paste is disabled during assessments.');
+                }
+            };
+
+            const handleContextMenu = (e) => {
+                e.preventDefault();
+            };
+
+            const handlePaste = (e) => {
+                e.preventDefault();
+                alert('Pasting is disabled during assessments.');
+            };
+
+            if (!selectedAssessment) {
+                return (
+                    <div>
+                        <h2>Available Assessments</h2>
+                        {assessments.length === 0 ? (
+                            <div className="status-banner banner-waiting">
+                                No assessments available. Waiting for teacher to start a session...
+                            </div>
+                        ) : (
+                            <div className="assessment-list">
+                                {assessments.map(assessment => (
+                                    <div 
+                                        key={assessment.id} 
+                                        className="assessment-card"
+                                        onClick={() => setSelectedAssessment(assessment)}
+                                        style={{cursor: 'pointer'}}
+                                    >
+                                        <div className="assessment-title">{assessment.title}</div>
+                                        <div className="assessment-meta">
+                                            <span className={`status-badge status-${assessment.status}`}>
+                                                {assessment.status.toUpperCase()}
+                                            </span>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                );
+            }
+
+            const session = Storage.sessions[selectedAssessment.id];
+            const isLocked = session && session.status === 'locked';
+
+            return (
+                <div>
+                    <button 
+                        className="btn-secondary" 
+                        onClick={() => setSelectedAssessment(null)}
+                        style={{marginBottom: '20px'}}
+                    >
+                        ← Back to Assessments
+                    </button>
+
+                    <h2>{selectedAssessment.title}</h2>
+
+                    {!session && (
+                        <div className="status-banner banner-waiting">
+                            Waiting for teacher to start the session...
+                        </div>
+                    )}
+
+                    {session && session.status === 'unlocked' && (
+                        <div className="status-banner banner-unlocked">
+                            ✓ Session Unlocked - You may write your response
+                        </div>
+                    )}
+
+                    {session && session.status === 'locked' && (
+                        <div className="status-banner banner-locked">
+                            🔒 Session Locked - Editing disabled. Your submission has been finalized.
+                        </div>
+                    )}
+
+                    <div className="prompt-section">
+                        <h3>Assessment Prompt:</h3>
+                        <p>{selectedAssessment.prompt}</p>
+                    </div>
+
+                    {!isLocked && (
+                        <div className="no-paste-warning">
+                            ⚠ Academic Integrity Notice: Copy/paste functions are disabled. Write your own original response.
+                        </div>
+                    )}
+
+                    <div className="editor-container">
+                        <textarea
+                            className="editor"
+                            value={text}
+                            onChange={handleTextChange}
+                            onKeyDown={handleKeyDown}
+                            onContextMenu={handleContextMenu}
+                            onPaste={handlePaste}
+                            disabled={!session || isLocked}
+                            placeholder={
+                                !session ? "Waiting for session to start..." :
+                                isLocked ? "Session locked" :
+                                "Start typing your response here..."
+                            }
+                        />
+                        <div className="editor-info">
+                            <div className={`save-indicator ${saveStatus === 'saving' ? 'saving' : 'saved'}`}>
+                                {saveStatus === 'saving' && (
+                                    <>
+                                        <span className="spinner"></span>
+                                        Saving...
+                                    </>
+                                )}
+                                {saveStatus === 'saved' && (
+                                    <>
+                                        ✓ Saved at {new Date().toLocaleTimeString()}
+                                    </>
+                                )}
+                            </div>
+                            <div>Word Count: {wordCount}</div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // Main App
+        function App() {
+            const { context, userRole, loading, error } = useTeamsAuth();
+
+            if (loading) {
+                return (
+                    <div className="loading">
+                        <div className="spinner" style={{width: '40px', height: '40px'}}></div>
+                        <span style={{marginLeft: '15px'}}>Loading Teams context...</span>
+                    </div>
+                );
+            }
+
+            if (error) {
+                return (
+                    <div className="loading">
+                        <div style={{textAlign: 'center'}}>
+                            <h2 style={{color: '#C4314B', marginBottom: '10px'}}>Error</h2>
+                            <p>{error}</p>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="app-container">
+                    <div className="header">
+                        <h1>📚 Classroom Assessment Tool</h1>
+                        <p style={{color: '#605E5C', marginTop: '5px'}}>
+                            Real-time controlled assessment writing
+                        </p>
+                        {context && (
+                            <div className="user-info">
+                                <strong>{context.user.displayName}</strong> • {context.team?.displayName || 'Team'}
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="main-content">
+                        {userRole === 'owner' ? (
+                            <TeacherDashboard context={context} />
+                        ) : (
+                            <StudentView context={context} />
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
